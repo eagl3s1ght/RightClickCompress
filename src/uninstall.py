@@ -18,8 +18,12 @@ def remove_subkeys(key):
 def remove_registry_entries():
     file_types = ['.jpg', '.jpeg', '.png',
                   '.mp4', '.mov', '.wav', '.avi', '.webp']
-    keys = [
-        f'SystemFileAssociations\\{file_type}\\shell\\Compress File' for file_type in file_types]
+    levels = ['Light', 'Default', 'High']
+    keys = []
+    for file_type in file_types:
+        keys.append(f'SystemFileAssociations\\{file_type}\\shell\\Compress File')
+        for level in levels:
+            keys.append(f'SystemFileAssociations\\{file_type}\\shell\\Compress File ({level})')
 
     confirmation = input(
         "This will remove certain registry entries. Are you sure? (yes/no): ")
