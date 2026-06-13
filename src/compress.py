@@ -3,6 +3,7 @@ import os
 import argparse
 import subprocess
 from pathlib import Path
+import json
 
 
 def setup_logging():
@@ -50,7 +51,30 @@ def setup_pillow():
             return None
 
 
-def compress_file(file_path: Path):
+def get_video_bitrate(file_path: Path):
+    try:
+        cmd = [
+            'ffprobe', '-v', 'quiet', '-select_streams', 'v:0',
+            '-show_entries', 'format=bit_rate,duration', '-of', 'json', str(file_path)
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        data = json.loads(result.stdout)
+        fmt = data.get('format', {})
+        bit_rate = fmt.get('bit_rate')
+        if bit_rate:
+            return int(float(bit_rate))
+        
+        # Fallback
+        duration = float(fmt.get('duration', 0))
+        if duration > 0:
+            file_size = file_path.stat().st_size
+            return int(file_size * 8 / duration)
+    except Exception as e:
+        logging.error(f"Error getting video info: {e}")
+    return 1000000 # default to 1Mbps if everything fails
+
+
+def compress_file(file_path: Path, compression_level: int = 3):
     if not file_path.exists():
         logging.error(f"File not found: {file_path}")
         return False
@@ -89,12 +113,30 @@ def compress_file(file_path: Path):
             return False
 
         output_path = file_path.parent / f"{file_path.stem}_compressed.mp4"
+        
+        compression_factors = {1: 0.9, 2: 0.8, 3: 0.7, 4: 0.6, 5: 0.5}
+        factor = compression_factors.get(compression_level, 0.7)
+        original_bitrate = get_video_bitrate(file_path)
+        
+        minimum_bitrate = 800000
+        if original_bitrate > 1500000:
+            target_bitrate = max(minimum_bitrate, int(original_bitrate * factor))
+        else:
+            target_bitrate = original_bitrate
+
         ffmpeg_command = [
             'ffmpeg',
             '-i', str(file_path),
-            '-vcodec', 'libx264',
-            '-crf', '23',
-            '-pix_fmt', 'yuv420p',
+            '-c:v', 'libx264',
+            '-preset', 'slow',
+            '-b:v', str(target_bitrate),
+            '-maxrate', str(int(target_bitrate * 1.5)),
+            '-bufsize', str(int(target_bitrate * 2)),
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-movflags', '+faststart',
+            '-y',
+            '-stats',
             str(output_path)
         ]
 
@@ -115,13 +157,14 @@ def compress_file(file_path: Path):
 def main():
     setup_logging()
     parser = argparse.ArgumentParser(description="Compress the specified file")
+    parser.add_argument("--level", type=int, default=3, help="Compression level (1-5)")
     parser.add_argument("path", help="The file to compress")
     args = parser.parse_args()
 
     try:
         file_path = Path(args.path).resolve()
-        logging.info(f"Processing file: {file_path}")
-        compress_file(file_path)
+        logging.info(f"Processing file: {file_path} with compression level {args.level}")
+        compress_file(file_path, args.level)
     except Exception as e:
         logging.error(f"An error occurred: {e}")
         input("Press Enter to exit...")

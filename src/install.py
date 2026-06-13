@@ -23,20 +23,23 @@ def add_registry_entries():
     file_types = ['.jpg', '.jpeg', '.png',
                   '.mp4', '.mov', '.wav', '.avi', '.webp']
 
-    for file_type in file_types:
-        # Set the command for the 'Compress' option
-        command = f'cmd /c "{os.path.join(current_dir, "run.bat")} " "%v"'
-        print(f"Adding Compress File option to {file_type}")
-        registry_path = f'SystemFileAssociations\\{file_type}\\shell\\Compress File\\command'
+    levels = [('Light', 1), ('Default', 3), ('High', 5)]
 
-        try:
-            # Create the necessary registry keys and subkeys
-            reg_key = reg.CreateKeyEx(
-                reg.HKEY_CLASSES_ROOT, registry_path, 0, reg.KEY_SET_VALUE)
-            reg.SetValueEx(reg_key, '', 0, reg.REG_SZ, command)
-            reg.CloseKey(reg_key)
-        except Exception as e:
-            print(f"Failed to create registry entry for {file_type}: {e}")
+    for file_type in file_types:
+        for level_name, level_val in levels:
+            # Set the command for the 'Compress' option
+            command = f'cmd /c "{os.path.join(current_dir, "run.bat")}" --level {level_val} "%v"'
+            print(f"Adding Compress File ({level_name}) option to {file_type}")
+            registry_path = f'SystemFileAssociations\\{file_type}\\shell\\Compress File ({level_name})\\command'
+
+            try:
+                # Create the necessary registry keys and subkeys
+                reg_key = reg.CreateKeyEx(
+                    reg.HKEY_CLASSES_ROOT, registry_path, 0, reg.KEY_SET_VALUE)
+                reg.SetValueEx(reg_key, '', 0, reg.REG_SZ, command)
+                reg.CloseKey(reg_key)
+            except Exception as e:
+                print(f"Failed to create registry entry for {file_type} ({level_name}): {e}")
 
 
 def main():
