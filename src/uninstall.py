@@ -1,4 +1,5 @@
 import winreg as reg
+import argparse
 
 
 def remove_subkeys(key):
@@ -15,21 +16,20 @@ def remove_subkeys(key):
             print(f"An error occurred: {e}")
 
 
-def remove_registry_entries():
+def remove_registry_entries(silent=False):
     file_types = ['.jpg', '.jpeg', '.png',
                   '.mp4', '.mov', '.wav', '.avi', '.webp']
-    levels = ['Light', 'Default', 'High']
     keys = []
     for file_type in file_types:
         keys.append(f'SystemFileAssociations\\{file_type}\\shell\\Compress File')
-        for level in levels:
-            keys.append(f'SystemFileAssociations\\{file_type}\\shell\\Compress File ({level})')
+        keys.append(f'SystemFileAssociations\\{file_type}\\shell\\CompressMenu')
 
-    confirmation = input(
-        "This will remove certain registry entries. Are you sure? (yes/no): ")
-    if confirmation.lower() != 'yes':
-        print("Operation cancelled.")
-        return
+    if not silent:
+        confirmation = input(
+            "This will remove certain registry entries. Are you sure? (yes/no): ")
+        if confirmation.lower() != 'yes':
+            print("Operation cancelled.")
+            return
 
     for key in keys:
         try:
@@ -48,7 +48,11 @@ def remove_registry_entries():
 
 
 def main():
-    remove_registry_entries()
+    parser = argparse.ArgumentParser(description="Uninstall RightClickCompress")
+    parser.add_argument("-y", "--yes", action="store_true", help="Skip confirmation prompt")
+    args = parser.parse_args()
+    
+    remove_registry_entries(silent=args.yes)
 
 
 if __name__ == '__main__':

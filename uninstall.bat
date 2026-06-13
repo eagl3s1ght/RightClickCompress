@@ -11,7 +11,7 @@ IF %ERRORLEVEL% NEQ 0 (
 cd /d "%~dp0"
 
 :: Run the uninstall.py script
-python src\uninstall.py
+python src\uninstall.py %*
 
 :: Pause to see any output before closing
 pause
