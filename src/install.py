@@ -28,7 +28,7 @@ def add_registry_entries():
     for file_type in file_types:
         for level_name, level_val in levels:
             # Set the command for the 'Compress' option
-            command = f'cmd /c "{os.path.join(current_dir, "run.bat")}" --level {level_val} "%v"'
+            command = f'"{os.path.join(current_dir, "run.bat")}" --level {level_val} "%1"'
             print(f"Adding Compress File ({level_name}) option to {file_type}")
             registry_path = f'SystemFileAssociations\\{file_type}\\shell\\Compress File ({level_name})\\command'
 
